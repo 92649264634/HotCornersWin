@@ -129,7 +129,7 @@ flowchart TB
 build.bat                                        :: 自包含单文件，输出 dist\HotCornersWin.exe（约 68 MB）
 ```
 
-`build.bat` 优先使用 `..\dotnet-sdk\local\dotnet.exe`（原工作区绿色版 SDK），不存在时回退 PATH 中的 `dotnet`。产物双击即可绿色运行。
+`build.bat` 会优先使用上级目录下的 `dotnet-sdk\local\dotnet.exe`，不存在时回退 PATH 中的 `dotnet`。产物双击即可绿色运行。
 
 > ⚠️ 运行 v3.1 前请先退出 v1 / v2 的托盘程序：v2 与 v3 共用同一单实例互斥体，同时常驻会让同一次鼠标移动触发两遍动作。
 
@@ -201,7 +201,7 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 ## 📦 发布与分发
 
 - 版本号以 `HotCornersWin.csproj` 为准（当前 `3.1.0`）；本仓库尚未配置 CI / GitHub Release 流程，`build.bat` 在 Windows + .NET 8 SDK 下手工构建
-- 独立安装向导不在本仓库，位于原工作区 `..\HotCornersWinSetup\`，产物 `Setup_HotCornersWin_v3.1.exe`
+- 独立安装向导不在本仓库内，产物为 `Setup_HotCornersWin_v3.1.exe`
 - 安装版写入「应用和功能」卸载入口（`HotCornersWin.exe --uninstall`）；卸载移除程序文件、开始菜单与桌面快捷方式、开机自启项与卸载注册表项，`config.json` 默认保留
 - 绿色版直接运行 `dist\HotCornersWin.exe`；退出托盘后删除目录即可移除，配置保留在 `%APPDATA%\HotCornersWin`
 
@@ -225,8 +225,3 @@ v3.1「Graphite」：界面、配置兼容、构建脚本与自检均已交付�
 - 运行中途跟随系统深浅色切换（监听 `SystemEvents.UserPreferenceChanged`）
 - GitHub Actions 构建 / 自检与 Release 分发
 - 选定开源许可证（当前仓库无 LICENSE 文件）
-
-## 🙏 致谢与来源
-
-- 前代版本 v1（Python / tkinter）与 v2（WPF + Fluent 2）源码位于原工作区 `.tools\hot-corners\`；v3.1 自 2026-12-23 起在本仓库独立维护
-- 产品与架构文档位于配套私有仓库 `git-workspace` 的 `.docs/HotCornersWin/`；仓库内设计细节见 [docs/设计说明.md](docs/设计说明.md)、[docs/开发与验证.md](docs/开发与验证.md)
