@@ -1,82 +1,232 @@
-# HotCornersWin
+<div align="center">
+  <img src="Assets/hotcorners.png" width="112" alt="HotCornersWin" />
+  <h1>HotCornersWin</h1>
+  <p><strong>把屏幕四角变成快捷开关：鼠标滑进角落，就能锁定屏幕、显示桌面或切换任务视图。</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/platform-Windows%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Platform" />
+    <img src="https://img.shields.io/badge/.NET-8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8" />
+    <img src="https://img.shields.io/badge/WPF-C%23-512BD4?style=flat-square" alt="WPF" />
+    <img src="https://img.shields.io/badge/version-3.1%20Graphite-2ec4b6?style=flat-square" alt="Version" />
+  </p>
+</div>
 
-![version](https://img.shields.io/badge/version-v3.1%20Graphite-111418?style=flat-square)
-[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/8.0)
-[![Platform](https://img.shields.io/badge/platform-Windows%2011-0078D4?style=flat-square&logo=windows)](https://www.microsoft.com/windows)
-![License](https://img.shields.io/badge/license-%E5%BE%85%E7%A1%AE%E5%AE%9A-lightgrey?style=flat-square)
+---
 
-> 把屏幕四角变成快捷开关：鼠标进入角落热区即可触发锁屏 / 回桌面。托盘常驻、开机自启、零运行时依赖的单文件 Windows 工具。
+HotCornersWin 是一个常驻系统托盘的 Windows 触发角工具：鼠标停在屏幕四角热区即执行指定动作——锁定屏幕、显示桌面、任务视图、最小化所有窗口、通知中心或屏幕保护。四角独立配置，支持多显示器范围、全屏应用自动暂停、延迟触发与冷却等防误触参数；配置与 v1 / v2 完全兼容，目标机器不需要 .NET 或 Python。
 
-当前版本 **v3.1「Graphite」**——中性冷灰界面 + 四角识别色，只重做视觉层，功能与配置格式与 v2 保持一致。基于 **C# / .NET 8 / WPF**，产物为自包含单文件 exe（约 68 MB），目标机器无需安装 .NET 或 Python。
+当前 **v3.1「Graphite」** 在行为逻辑与配置完全不变的前提下重做视觉层：中性冷灰三层界面 + 1px 发丝描边 + 全站零阴影，彩色只承担「哪个角」的信息。
 
 ![主界面 · Graphite 浅色](docs/ui-main.png)
 
-## 特性
+## ✨ 功能特性
 
-- **四角触发**：`GetCursorPos` + `EnumDisplayMonitors` 检测，热区尺寸 / 生效延迟 / 触发冷却 / 轮询间隔均可调
-- **内置动作**：锁屏（`LockWorkStation()`）、回桌面（`SendInput` 模拟 Win+D）
-- **防误触**：拖拽忽略、全屏应用暂停、一次进入只触发一次
-- **常驻与自启**：托盘菜单（打开设置 / 暂停触发角 / 开机自启动 / 退出），自启动写 `HKCU\...\Run`，无需管理员权限
-- **深浅双主题**：启动时按 `AppsUseLightTheme` 生成两套 brush，界面统一 `DynamicResource`
-- **Graphite 视觉**：无彩中性三层界面 + 1px 发丝描边 + 零阴影，四角识别色只承担位置信息
-- **配置兼容**：`%APPDATA%\HotCornersWin\config.json`，`SnakeCaseLower` 字段，与 v1/v2 完全兼容
+### 四角触发
 
-## 截图
+- **热区检测**：`DispatcherTimer` 轮询 `GetCursorPos`（默认 75 ms，可设 20–1000 ms），判断鼠标是否落入四角热区
+- **热区尺寸**：默认 12 px，可设 2–80 px
+- **生效延迟**：进入热区后停留 `DwellMs` 才执行，默认 150 ms；填 0 立即触发，容易误触
+- **触发冷却**：动作执行后 `CooldownMs` 内不再响应，默认 500 ms（可设 0–10000 ms）
+- **单次触发**：一次进入只触发一次，离开热区后重新进入才允许再次触发
+- **热区范围**：仅主显示器 / 每块屏幕 / 整块虚拟屏幕，默认仅主显示器
+- **防误触**：默认开启「忽略拖拽」（拖拽期间重置悬停）与「全屏应用暂停」（前台窗口铺满显示器时暂停，排除桌面与任务栏窗口）
 
-| 浅色主题 | 深色主题 |
-| --- | --- |
-| ![浅色](docs/ui-main.png) | ![深色](docs/ui-main-dark.png) |
+### 角落动作
 
-![控件细节](docs/ui-detail.png)
+- **内置动作**：不启用、锁定屏幕（`LockWorkStation`）、显示桌面（`SendInput` 模拟 Win+D）、任务视图（Win+Tab）、启动屏幕保护（`WM_SYSCOMMAND` / `SC_SCREENSAVE`）、最小化所有窗口（Win+M）、通知中心（Win+A）
+- **四角独立**：左上 / 右上 / 左下 / 右下分别选择动作，默认左上锁屏、左下显示桌面，其余不启用
+- **屏幕预览**：设置窗口左侧预览块实时显示每个角当前动作；颜色是固定的位置标识，未启用的角只把透明度降到 0.42
 
-## 快速开始
+### 托盘与自启动
 
-仓库目前不提供 CI 构建产物或 Release 下载，需从源码构建（仅**制作机器**需要 .NET 8 SDK）：
+- **托盘常驻**：双击托盘图标打开设置；右键菜单含打开设置 / 暂停触发角 / 开机自启动 / 退出
+- **开机自启动**：写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `HotCornersWin` 值，不需要管理员权限
+- **启动行为**：默认开机自启、启动静默到托盘、关闭按钮最小化到托盘（Alt+F4 / 外部 `WM_CLOSE` 同样遵守），三项均可在设置中关闭
+- **单实例**：与 v2 共用互斥体 `Local\HotCornersWin.SingleInstance.v2`；重复启动会把已有设置窗口带到前台并退出
 
-```bat
-build.bat
+### 主题与外观
+
+- **Graphite 三层中性面**：窗口 `#F2F4F7` → 卡片 `#FFFFFF` → 控件 `#F7F8FA`，1px 发丝描边 `#E3E7EC`，全站零阴影
+- **四角识别色**：左上蓝 `#3B82F6`、右上紫 `#8B5CF6`、左下绿 `#10B981`、右下琥珀 `#F59E0B`；下拉色点、预览块、角标文字三处同色对应
+- **深浅双主题**：启动时按 `AppsUseLightTheme` 生成两套 brush（深色底 `#14171B` / 卡片 `#1D2229`），界面统一 `DynamicResource` 引用
+- **清晰度修复**：非分层窗口（`WindowChrome` + DWM 圆角）、`TextFormattingMode=Display` + ClearType、`UseLayoutRounding` / `SnapsToDevicePixels`、零阴影、ICO 八尺寸 4× 超采样；细节见 [设计说明](docs/设计说明.md)
+
+### 配置与兼容
+
+- **配置文件**：`%APPDATA%\HotCornersWin\config.json`，`SnakeCaseLower` 字段，与 v1 / v2 完全兼容（四角设置与生效延迟直接沿用）
+- **日志**：`%APPDATA%\HotCornersWin\hotcorners-v3.log`
+- **保存即生效**：保存时钳制越界数值并回填界面，写盘后立即应用到托盘与检测线程；「恢复默认」仅回填界面，需再点「保存设置」
+
+## 🖱️ 操作方式
+
+| 操作 | 说明 |
+|---|---|
+| 鼠标进入屏幕角落 | 停留生效延迟后执行该角动作；受单次触发与冷却约束 |
+| 托盘图标双击 | 打开设置窗口 |
+| 托盘右键菜单 | 打开设置 / 暂停触发角 / 开机自启动 / 退出 |
+| 设置窗口左侧 | 角落动作四个下拉 + 屏幕预览 + 已启用计数与摘要 |
+| 设置窗口右侧 | 启动与行为开关、防误触参数（热区 / 延迟 / 冷却 / 轮询 / 范围 / 忽略拖拽 / 全屏暂停） |
+| 「保存设置」/「恢复默认」 | 保存写入配置并即时生效；恢复默认只回填默认值 |
+
+## 🧱 架构
+
+```mermaid
+flowchart TB
+  subgraph UI["WPF 界面（XAML + code-behind）"]
+    MW["MainWindow 设置窗口"]
+    UW["UninstallWindow 卸载确认"]
+    TH["Themes/Fluent.xaml 语义画刷"]
+  end
+
+  subgraph APP["应用与宿主"]
+    A["App 启动 / 单实例 / 参数分发"]
+    CM["CornerMonitor 轮询与防误触状态机"]
+    AR["ActionRunner 动作执行"]
+    TM["ThemeManager 深浅主题 token"]
+    SS["SettingsService 配置与日志"]
+    ST["StartupService 开机自启动"]
+    TR["TrayService 托盘菜单"]
+    US["UninstallService 卸载清理"]
+  end
+
+  subgraph IO["Windows 互操作"]
+    NM["NativeMethods P/Invoke"]
+    SG["ScreenGeometry 显示器几何与全屏判定"]
+    WB["WindowBackdrop DWM 圆角与外框"]
+  end
+
+  MW --> A
+  MW --> SS
+  MW --> TM
+  CM --> AR --> NM
+  CM --> SG
+  A --> SS
+  A --> TM
+  A --> CM
+  A --> TR
+  A --> ST
+  A --> WB
+  TM --> TH
+  UW --> US
 ```
 
-产物为 `dist\HotCornersWin.exe`，双击即可绿色运行，不写系统目录、不需要管理员权限。首次运行后在托盘图标打开设置，为每个角指定动作并保存。
+- **数据亲和**：配置与日志全部落在 `%APPDATA%\HotCornersWin`，不写系统目录、不需要管理员权限
+- **参数分发**：`--verify` 隔离自检（独立互斥体、不检测角落、不建托盘）/ `--dark`（自检强制深色）/ `--settings`（直接唤起设置）/ `--uninstall`（先于互斥体处理，保证常驻时也能卸载）
+- **防误触状态机**：`CornerMonitor` 以 `DispatcherTimer` 驱动，维护当前角落、进入时间、上次触发时间与单次触发标记
+- **平台收敛**：Win32 调用集中在 `Interop/`，界面与服务不直接调 P/Invoke
+- **主题集中**：Graphite 色值全部在 `ThemeManager.cs` 的语义 token 中，`verify.py` 可直接断言关键色与禁用色
 
-> ⚠️ **v2 / v3 共用同一个单实例互斥体**（`Local\HotCornersWin.SingleInstance.v2`），这是刻意设计，避免同一次鼠标移动触发两遍动作。**运行 v3.1 前请先退出 v1 / v2 的托盘程序**，否则新进程只会把已有窗口带到前台并退出。
+## 🚀 快速开始
 
-`build.bat` 优先使用 `..\dotnet-sdk\local\dotnet.exe`；该路径不存在时自动回退到 PATH 中的 `dotnet`。
+### 环境要求
 
-## 构建与验证
+- 构建：[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)（仅制作机器需要）
+- 运行：Windows 11（DWM 圆角；Windows 10 上窗口为直角，其余不受影响）；目标机器不需要 .NET 或 Python
+- 自检与截图：[Python 3](https://www.python.org/downloads/)（`verify.py` / `capture_ui.py` 仅用标准库）
+
+### 构建
 
 ```bat
-:: 构建（需要 .NET 8 SDK）
-build.bat
+build.bat                                        :: 自包含单文件，输出 dist\HotCornersWin.exe（约 68 MB）
+```
 
-:: 自检（不依赖 .NET，但依赖 dist/HotCornersWin.exe）
-python verify.py
-python verify.py --with-ui
+`build.bat` 优先使用 `..\dotnet-sdk\local\dotnet.exe`（原工作区绿色版 SDK），不存在时回退 PATH 中的 `dotnet`。产物双击即可绿色运行。
 
-:: 抓原生像素截图（PerMonitorV2，不做任何缩放）
-python capture_ui.py
-python capture_ui.py --dark
+> ⚠️ 运行 v3.1 前请先退出 v1 / v2 的托盘程序：v2 与 v3 共用同一单实例互斥体，同时常驻会让同一次鼠标移动触发两遍动作。
+
+### 验证
+
+```bat
+python verify.py                                 :: 静态检查 + 隔离模式进程真实启动
+python verify.py --with-ui                       :: 追加验证设置窗口创建并居中（1040×900）
+```
+
+`verify.py` 覆盖自包含单文件 PE、源码完整性、Graphite token（并断言奶油色已移除）、清晰度四条硬约束、四角识别色接线、预览渐变与 DWM 外框、ICO 八尺寸、v1/v2 配置兼容、隔离模式启动与设置窗口居中。进程级验证走 `--verify` 隔离模式：独立互斥体、不检测角落、不建托盘，旧版常驻时也能安全运行；所有子进程按 PID 精确启停。
+
+### 截图
+
+```bat
+python capture_ui.py                             :: 原生像素截图（PerMonitorV2，不缩放）
+python capture_ui.py --dark                      :: 强制深色主题
 python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 ```
 
-`verify.py` 覆盖源码完整性、Graphite token、清晰度四条硬约束、四角接线、ICO 八尺寸结构与进程真实启动等。进程级验证走 `--verify` 隔离模式：独立互斥体、不启动角落检测、不建托盘，因此旧版常驻时也能安全运行。手动试：`dist\HotCornersWin.exe --verify`。
+截图通过 `PrintWindow(PW_RENDERFULLCONTENT)` 取窗口位图，失败时回退到临时置顶后的屏幕 `BitBlt`。
 
-## 文档
+### 启动参数
 
-| 文档 | 内容 |
-| --- | --- |
-| [设计说明](docs/设计说明.md) | Graphite 视觉规范、v3 → v3.1 清晰度修复、四角识别色与主题、保留的行为逻辑、版本关系 |
-| [开发与验证](docs/开发与验证.md) | 构建细节、验证脚本覆盖范围、截图抓取、升级与回退、已知限制、仓库来源 |
+| 参数 | 作用 |
+|---|---|
+| （无） | 正常常驻：启动托盘与角落检测；`StartMinimized` 为真时隐藏设置窗口 |
+| `--settings` | 启动后直接打开设置窗口 |
+| `--verify` | 自检隔离模式：独立互斥体、不检测角落、不建托盘，仅渲染窗口 |
+| `--verify --dark` | 自检同时强制深色主题，核对深色对比度 |
+| `--uninstall` | 打开卸载确认窗口（早于单实例互斥体处理） |
 
-## 注意事项
+## 📁 项目结构
 
-- 未做代码签名，SmartScreen 会提示「未知发布者」；安装向导不在本仓库内。
-- 运行中途切换系统深浅色不会实时跟随，需重启程序。
-- DWM 圆角需要 Windows 11；Windows 10 上窗口为直角，内容与配色不受影响。
-- 自包含单文件约 68 MB 是零运行时依赖的代价，冷启动比框架依赖版慢约 1 秒。
+```
+.
+├─ App.xaml / App.xaml.cs              启动、单实例互斥体、--verify / --dark / --settings / --uninstall 分发
+├─ MainWindow.xaml / MainWindow.xaml.cs 设置窗口：角落动作、屏幕预览、启动与行为、防误触参数
+├─ UninstallWindow.xaml / .cs          卸载确认窗口
+├─ app.manifest                        PerMonitorV2 DPI 感知
+├─ HotCornersWin.csproj                net8.0-windows / WPF / WinForms NotifyIcon
+├─ Assets/
+│  ├─ hotcorners.ico                   八尺寸应用图标（16–256，4× 超采样）
+│  └─ hotcorners.png                   256px 图标导出（README 用）
+├─ Themes/Fluent.xaml                  语义画刷与控件模板（DynamicResource）
+├─ Models/AppSettings.cs               AppSettings / CornerSettings / StartupSettings / BehaviorSettings / Actions
+├─ Services/
+│  ├─ CornerMonitor.cs                 四角轮询与防误触状态机（延迟 / 触发 / 冷却 / 全屏暂停 / 拖拽忽略 / 显示器范围）
+│  ├─ ActionRunner.cs                  动作执行（锁屏 / Win+D / 任务视图 / 屏保 / 最小化全部 / 通知中心）
+│  ├─ SettingsService.cs               config.json 读写与日志
+│  ├─ StartupService.cs                开机自启动（HKCU Run）
+│  ├─ TrayService.cs                   托盘图标与菜单
+│  ├─ ThemeManager.cs                  Graphite 深浅双主题 token
+│  └─ UninstallService.cs              卸载清理（快捷方式 / 自启项 / 注册表 / 配置）
+├─ Interop/
+│  ├─ NativeMethods.cs                 P/Invoke 声明与 Win32 常量
+│  ├─ ScreenGeometry.cs                显示器几何与全屏判定
+│  └─ WindowBackdrop.cs                DWM 圆角、外框色与深色标题栏
+├─ build.bat                           自包含单文件构建
+├─ verify.py                           自检（源码 / token / 渲染 / 进程 / 配置）
+├─ capture_ui.py                       原生像素截图（PrintWindow → BitBlt 回退）
+├─ make_icon_v3.py                     生成八尺寸 ICO 与 256px PNG
+└─ docs/
+   ├─ 设计说明.md                      Graphite 规范、清晰度修复、行为逻辑、版本关系
+   ├─ 开发与验证.md                    构建 / 验证 / 截图、升级回退、已知限制
+   └─ ui-*.png                        浅色 / 深色 / 细节截图
+```
 
-详见 [开发与验证](docs/开发与验证.md#已知限制)。
+## 📦 发布与分发
 
-## 许可证
+- 版本号以 `HotCornersWin.csproj` 为准（当前 `3.1.0`）；本仓库尚未配置 CI / GitHub Release 流程，`build.bat` 在 Windows + .NET 8 SDK 下手工构建
+- 独立安装向导不在本仓库，位于原工作区 `..\HotCornersWinSetup\`，产物 `Setup_HotCornersWin_v3.1.exe`
+- 安装版写入「应用和功能」卸载入口（`HotCornersWin.exe --uninstall`）；卸载移除程序文件、开始菜单与桌面快捷方式、开机自启项与卸载注册表项，`config.json` 默认保留
+- 绿色版直接运行 `dist\HotCornersWin.exe`；退出托盘后删除目录即可移除，配置保留在 `%APPDATA%\HotCornersWin`
 
-尚未选定开源许可证，当前**不包含 LICENSE 文件**。如需使用或分发，请先与仓库所有者确认。
+> 产物未做代码签名，首次运行会触发 SmartScreen「未知发布者」提示；代码签名与 Release 分发待后续接入。
+
+## 📌 版本
+
+| 版本 | 技术栈 | 视觉 |
+|---|---|---|
+| v1 | Python / tkinter | 系统蓝 Win11 风格 |
+| v2 | WPF + Fluent 2 | 系统蓝 `#0F6CBD` + Mica |
+| **v3.1（当前）** | **WPF + Graphite** | **中性冷灰 + 白卡发丝描边 + 四角识别色** |
+
+v3.1 是 v3「Soft Halo」奶油主题的视觉修正版：Graphite 替换全部奶油色，并修复 v3 的清晰度问题。
+
+## 🗺 状态
+
+v3.1「Graphite」：界面、配置兼容、构建脚本与自检均已交付并在 Windows 本机验证（`verify.py` 9 项 + `--with-ui`）。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
+
+- 代码签名（消除 SmartScreen 未知发布者提示）
+- 运行中途跟随系统深浅色切换（监听 `SystemEvents.UserPreferenceChanged`）
+- GitHub Actions 构建 / 自检与 Release 分发
+- 选定开源许可证（当前仓库无 LICENSE 文件）
+
+## 🙏 致谢与来源
+
+- 前代版本 v1（Python / tkinter）与 v2（WPF + Fluent 2）源码位于原工作区 `.tools\hot-corners\`；v3.1 自 2026-12-23 起在本仓库独立维护
+- 产品与架构文档位于配套私有仓库 `git-workspace` 的 `.docs/HotCornersWin/`；仓库内设计细节见 [docs/设计说明.md](docs/设计说明.md)、[docs/开发与验证.md](docs/开发与验证.md)

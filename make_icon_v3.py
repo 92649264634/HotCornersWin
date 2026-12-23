@@ -3,7 +3,7 @@
 
 输出多尺寸 ICO（16/20/24/32/48/64/128/256），小尺寸手工超采样抗锯齿，
 大尺寸用 PNG 压缩 —— 任务栏 / 资源管理器 / 标题栏都能取到原生像素，
-不再把 32px 硬拉大到 256 造成模糊。
+不再把 32px 硬拉大到 256 造成模糊；同时导出 256×256 PNG 供 README 图标。
 
 纯标准库实现（struct + zlib），不依赖 PIL。
     python make_icon_v3.py
@@ -145,7 +145,11 @@ def main() -> None:
     ico = directory + entries + blobs
     target.write_bytes(ico)
     print(f"ICO {len(images)} sizes {SIZES} total={len(ico)} bytes")
-    print("OK:", target)
+
+    preview = target.with_suffix(".png")
+    preview.write_bytes(to_png(render(256)))
+    print(f"PNG 256x256 total={preview.stat().st_size} bytes")
+    print("OK:", target, preview)
 
 
 if __name__ == "__main__":
