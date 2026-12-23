@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.x'
+
+      - name: Build app
+        shell: cmd
+        run: build.bat
+
+      - name: Verify app
+        shell: cmd
+        run: python verify.py --with-ui
+
+      - name: Install Inno Setup 7.1.1
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\innosetup-7.1.1-x64.exe"
+          Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe" -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -NoNewWindow
+          $candidates = @(
+            "${env:ProgramFiles}\Inno Setup 7\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+            "${env:LOCALAPPDATA}\Programs\Inno Setup 7\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup 7.1.1" }
+          Write-Host "ISCC: $iscc"
+          Split-Path $iscc | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Build installer
+        shell: cmd
+        run: installer\build-setup.bat
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: HotCornersWin-${{ github.ref_name }}
+          path: |
+            dist/Setup_HotCornersWin_*.exe
+            dist/HotCornersWin.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          mkdir -p release
+          setup=$(ls dist/Setup_HotCornersWin_*.exe | head -n 1)
+          cp "$setup" release/
+          cp dist/HotCornersWin.exe "release/HotCornersWin_${version}_portable.exe"
+          (cd release && sha256sum -- * > SHA256SUMS.txt)
+          cat "release/SHA256SUMS.txt"
+          notes=".github/release-notes/${tag}.md"
+          args=()
+          if [ -f "$notes" ]; then
+            args+=(--notes-file "$notes")
+          else
+            args+=(--generate-notes)
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release/* --clobber
+          else
+            gh release create "$tag" release/* \
+              --title "HotCornersWin ${tag}" \
+              --latest \
+              "${args[@]}"
+          fi
