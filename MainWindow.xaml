@@ -1,0 +1,374 @@
+<Window x:Class="HotCornersWin.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="触发角设置 · HotCornersWin v3"
+        Width="1040" Height="900"
+        MinWidth="1040" MinHeight="720"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        Background="{DynamicResource AppBackground}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        RenderOptions.BitmapScalingMode="HighQuality"
+        FontFamily="{StaticResource FluentFont}">
+
+    <!-- 非分层窗口：DWM 负责圆角与外框，WPF 走硬件渲染，
+         文字保持 ClearType —— 这是清晰度相比 v3 的关键改动 -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="58" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="70" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏 -->
+        <Border Grid.Row="0" Background="{DynamicResource TitleBarFill}"
+                BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="0,0,0,1"
+                MouseLeftButtonDown="TitleBar_MouseDown">
+            <Grid Margin="20,0,14,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="Assets/hotcorners.ico" Width="22" Height="22"
+                           Margin="0,0,10,0"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="触发角" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               VerticalAlignment="Center" />
+                    <Border CornerRadius="5" Background="{DynamicResource EmphasisFill}"
+                            Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="v3.1" FontSize="10.5" FontWeight="Medium"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button Style="{StaticResource WindowButton}" Click="Minimize_Click"
+                            ToolTip="最小化">
+                        <Path Data="M0.5,5.5 L10.5,5.5" StrokeThickness="1.2"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </Button>
+                    <Button Style="{StaticResource WindowButton}" Click="Close_Click"
+                            ToolTip="关闭">
+                        <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" StrokeThickness="1.2"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 内容区 -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Background="{DynamicResource AppBackground}">
+            <StackPanel Margin="32,18,32,18">
+
+                <!-- 页头 -->
+                <Grid Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="让角落替你动手" Style="{StaticResource HeaderTitle}" />
+                        <TextBlock Text="鼠标停在屏幕角落即执行动作，参数改完保存立刻生效"
+                                   Style="{StaticResource BodyText}" Margin="0,5,0,0" />
+                    </StackPanel>
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                            CornerRadius="12" Padding="10,6"
+                            Background="{DynamicResource SuccessFill}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Margin="0,0,7,0"
+                                     Fill="{DynamicResource Success}" VerticalAlignment="Center" />
+                            <TextBlock Text="运行中" FontSize="11.5" FontWeight="Medium"
+                                       Foreground="{DynamicResource Success}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="580" />
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左：角落动作 + 屏幕预览 -->
+                    <Border Grid.Column="0" Style="{StaticResource FluentCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0">
+                                <TextBlock Text="角落动作" Style="{StaticResource SectionTitle}" />
+                                <TextBlock x:Name="CornerCount" Text="4 / 4 已启用"
+                                           Style="{StaticResource HintText}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+
+                            <TextBlock Grid.Row="1" Margin="0,4,0,0"
+                                       Text="四个角独立设置；选「不启用」该角不响应"
+                                       Style="{StaticResource HintText}" />
+
+                            <Grid Grid.Row="2" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="18" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,7,0"
+                                                 Fill="{DynamicResource CornerTopLeft}"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Text="左上角" Style="{StaticResource CornerLabel}"
+                                                   Foreground="{DynamicResource CornerTextTopLeft}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="TopLeftCombo"
+                                              Style="{StaticResource FluentCombo}"
+                                              SelectionChanged="Corner_Changed" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="2">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,7,0"
+                                                 Fill="{DynamicResource CornerTopRight}"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Text="右上角" Style="{StaticResource CornerLabel}"
+                                                   Foreground="{DynamicResource CornerTextTopRight}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="TopRightCombo"
+                                              Style="{StaticResource FluentCombo}"
+                                              SelectionChanged="Corner_Changed" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,10,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,7,0"
+                                                 Fill="{DynamicResource CornerBottomLeft}"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Text="左下角" Style="{StaticResource CornerLabel}"
+                                                   Foreground="{DynamicResource CornerTextBottomLeft}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="BottomLeftCombo"
+                                              Style="{StaticResource FluentCombo}"
+                                              SelectionChanged="Corner_Changed" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,10,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,7,0"
+                                                 Fill="{DynamicResource CornerBottomRight}"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Text="右下角" Style="{StaticResource CornerLabel}"
+                                                   Foreground="{DynamicResource CornerTextBottomRight}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="BottomRightCombo"
+                                              Style="{StaticResource FluentCombo}"
+                                              SelectionChanged="Corner_Changed" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- 屏幕预览：四角实时显示该角当前动作 -->
+                            <Border Grid.Row="3" Margin="0,14,0,0" CornerRadius="10"
+                                    Background="{DynamicResource PreviewBrush}"
+                                    BorderBrush="{DynamicResource CardBorder}"
+                                    BorderThickness="1"
+                                    ClipToBounds="True"
+                                    MinHeight="170">
+                                <Grid>
+                                    <StackPanel HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="主显示器" FontSize="12"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource PreviewText}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Text="灰色块 = 触发位置，颜色与上方色点一致"
+                                                   FontSize="11" Margin="0,4,0,0"
+                                                   Foreground="{DynamicResource PreviewText}"
+                                                   HorizontalAlignment="Center" Opacity="0.8" />
+                                    </StackPanel>
+
+                                    <Border x:Name="ZoneTopLeft" Width="156" Height="84"
+                                            CornerRadius="10,0,0,0"
+                                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                                            Background="{DynamicResource CornerTopLeft}">
+                                        <StackPanel Margin="14,11,0,0">
+                                            <TextBlock Text="左上角" FontSize="10.5" Opacity="0.85"
+                                                       Foreground="White" />
+                                            <TextBlock x:Name="ZoneTopLeftLabel" Text="锁定屏幕"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="White" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="ZoneTopRight" Width="156" Height="84"
+                                            CornerRadius="0,10,0,0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Background="{DynamicResource CornerTopRight}">
+                                        <StackPanel Margin="14,11,0,0">
+                                            <TextBlock Text="右上角" FontSize="10.5" Opacity="0.85"
+                                                       Foreground="White" />
+                                            <TextBlock x:Name="ZoneTopRightLabel" Text="不启用"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="White" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="ZoneBottomLeft" Width="156" Height="84"
+                                            CornerRadius="0,0,0,10"
+                                            HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                            Background="{DynamicResource CornerBottomLeft}">
+                                        <StackPanel Margin="14,11,0,0">
+                                            <TextBlock Text="左下角" FontSize="10.5" Opacity="0.85"
+                                                       Foreground="White" />
+                                            <TextBlock x:Name="ZoneBottomLeftLabel" Text="显示桌面"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="White" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="ZoneBottomRight" Width="156" Height="84"
+                                            CornerRadius="0,0,10,0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            Background="{DynamicResource CornerBottomRight}">
+                                        <StackPanel Margin="14,11,0,0">
+                                            <TextBlock Text="右下角" FontSize="10.5" Opacity="0.85"
+                                                       Foreground="White" />
+                                            <TextBlock x:Name="ZoneBottomRightLabel" Text="任务视图"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="White" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock x:Name="CornerSummary" Grid.Row="4" Margin="0,10,0,0"
+                                       Text="四个角独立设置"
+                                       Style="{StaticResource HintText}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 右：启动与行为 / 防误触参数 -->
+                    <StackPanel Grid.Column="2">
+                        <Border Style="{StaticResource FluentCard}">
+                            <StackPanel>
+                                <TextBlock Text="启动与行为" Style="{StaticResource SectionTitle}" />
+
+                                <CheckBox x:Name="RunAtLogonToggle" Content="开机自启动"
+                                          Style="{StaticResource FluentToggle}"
+                                          Margin="0,10,0,0" Height="38" />
+                                <Border Height="1" Background="{DynamicResource Hairline}" />
+                                <CheckBox x:Name="MinimizeToTrayToggle" Content="关闭窗口时最小化到托盘"
+                                          Style="{StaticResource FluentToggle}"
+                                          Margin="0,6,0,0" Height="38" />
+                                <Border Height="1" Background="{DynamicResource Hairline}" />
+                                <CheckBox x:Name="StartMinimizedToggle" Content="启动时最小化，不弹设置窗口"
+                                          Style="{StaticResource FluentToggle}"
+                                          Margin="0,6,0,0" Height="38" />
+
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="「禁用 Charms Corners」只对 Win8/8.1 有效，Win10/11 已移除，故未实现。"
+                                           Style="{StaticResource HintText}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource FluentCard}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="防误触参数" Style="{StaticResource SectionTitle}" />
+
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="0">
+                                        <TextBlock Text="热区尺寸 (px)" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="HotzoneBox" Style="{StaticResource FluentInput}"
+                                                 Margin="0,6,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="2">
+                                        <TextBlock Text="生效延迟 (ms)" Style="{StaticResource FieldLabel}"
+                                                   Foreground="{DynamicResource TextPrimary}" />
+                                        <TextBox x:Name="DwellBox" Style="{StaticResource FluentInput}"
+                                                 Margin="0,6,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,10,0,0">
+                                        <TextBlock Text="触发冷却 (ms)" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="CooldownBox" Style="{StaticResource FluentInput}"
+                                                 Margin="0,6,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,10,0,0">
+                                        <TextBlock Text="轮询间隔 (ms)" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="PollBox" Style="{StaticResource FluentInput}"
+                                                 Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="「生效延迟」= 进入热区后停留多久才执行，默认 150 ms；填 0 立即触发，容易误触。"
+                                           Style="{StaticResource HintText}" />
+
+                                <TextBlock Text="热区范围" Style="{StaticResource FieldLabel}"
+                                           Margin="0,12,0,0" />
+                                <ComboBox x:Name="ScopeCombo" Margin="0,6,0,0"
+                                          Style="{StaticResource FluentCombo}" />
+
+                                <CheckBox x:Name="IgnoreDragToggle" Content="拖拽时不触发"
+                                          Style="{StaticResource FluentToggle}"
+                                          Margin="0,10,0,0" Height="36" />
+                                <CheckBox x:Name="FullscreenToggle" Content="全屏应用时暂停"
+                                          Style="{StaticResource FluentToggle}"
+                                          Margin="0,2,0,0" Height="36" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 底部操作栏 -->
+        <Border Grid.Row="2" Background="{DynamicResource TitleBarFill}"
+                BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="0,1,0,0">
+            <Grid Margin="32,0,28,0">
+                <TextBlock x:Name="StatusText" Text="所有更改已保存 · 即刻生效"
+                           Style="{StaticResource HintText}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button Content="恢复默认" Style="{StaticResource FluentButton}"
+                            Click="Reset_Click" />
+                    <Button Content="保存设置" Style="{StaticResource AccentButton}"
+                            Margin="10,0,0,0" Click="Save_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
