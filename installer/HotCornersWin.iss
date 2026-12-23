@@ -17,11 +17,13 @@ AppVersion={#AppVersion}
 AppVerName={#AppName}
 AppPublisher={#AppPublisher}
 AppComments=把屏幕四角变成快捷开关：锁屏 / 显示桌面 / 任务视图等
-DefaultDirName={localappdata}\Programs\HotCornersWin
+; 非管理安装模式落到 %LOCALAPPDATA%\Programs\HotCornersWin，管理安装模式落到 Program Files
+DefaultDirName={autopf}\HotCornersWin
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-; 按当前用户安装（%LOCALAPPDATA% + HKCU），全程不弹 UAC
+; 默认按当前用户安装（不弹 UAC）；启动时可选择「为所有用户安装」（弹 UAC）
 PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -47,7 +49,7 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "autostart"; Description: "开机自启动（写入当前用户 Run 项）"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "autostart"; Description: "开机自启动（写入 Run 项）"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -57,21 +59,22 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: 
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "把屏幕四角变成快捷操作区"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "HotCornersWin"; ValueData: """{app}\{#AppExeName}"" --tray"; Tasks: autostart; Flags: uninsdeletevalue
-; 迁移旧的自研安装器：删掉它写在 Uninstall\HotCornersWin 的登记，卸载入口由本安装器接管
+; HKA：仅当前用户安装时写 HKCU，所有用户安装时写 HKLM
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "HotCornersWin"; ValueData: """{app}\{#AppExeName}"" --tray"; Tasks: autostart; Flags: uninsdeletevalue
+; 迁移旧的自研安装器（只写过 HKCU）：删掉它的卸载登记，卸载入口由本安装器接管
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\HotCornersWin"; Flags: deletekey
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Parameters: "--settings"; Description: "立即打开设置"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Parameters: "--settings"; Description: "立即打开设置"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  { 未勾选开机自启动时，清掉旧版本或旧设置留下的 Run 值 }
+  { 未勾选开机自启动时，清掉旧版本或旧设置留下的 Run 值（HKA 随安装模式取 HKCU / HKLM） }
   if CurStep = ssPostInstall then
   begin
     if not WizardIsTaskSelected('autostart') then
-      RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'HotCornersWin');
+      RegDeleteValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Run', 'HotCornersWin');
   end;
 end;
 
@@ -79,5 +82,5 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   { 即使用户在托盘里开过自启动，卸载也一并清掉 }
   if CurUninstallStep = usUninstall then
-    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'HotCornersWin');
+    RegDeleteValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Run', 'HotCornersWin');
 end;

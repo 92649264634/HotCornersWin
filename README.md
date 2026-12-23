@@ -140,7 +140,7 @@ build.bat                                        :: 自包含单文件，输出 
 installer\build-setup.bat                        :: 先构建主程序，再编译安装包（需要 Inno Setup 7.1+）
 ```
 
-产物 `dist\Setup_HotCornersWin_v3.1.exe`：按当前用户安装到 `%LOCALAPPDATA%\Programs\HotCornersWin`，不需要管理员权限；开始菜单快捷方式必选，桌面快捷方式与开机自启动可选；卸载信息由安装器登记到当前用户的「应用和功能」。
+产物 `dist\Setup_HotCornersWin_v3.1.exe`：启动时可选安装范围——「仅为我安装」（默认，免管理员权限，装到 `%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认装到 `Program Files\HotCornersWin`）；安装目录可在向导中修改；开始菜单快捷方式必选，桌面快捷方式与开机自启动可选；卸载信息由安装器登记到对应范围的「应用和功能」。
 
 ### 验证
 
@@ -202,7 +202,7 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 ├─ capture_ui.py                       原生像素截图（PrintWindow → BitBlt 回退）
 ├─ make_icon_v3.py                     生成八尺寸 ICO 与 256px PNG
 ├─ installer/
-│  ├─ HotCornersWin.iss                 Inno Setup 安装脚本（按用户安装 / 快捷方式 / 自启动 / 卸载登记）
+│  ├─ HotCornersWin.iss                 Inno Setup 安装脚本（安装范围 / 目录可选 / 快捷方式 / 自启动 / 卸载登记）
 │  ├─ build-setup.bat                   调用 build.bat 后编译安装包
 │  └─ Assets/installer.ico              安装包图标
 └─ docs/
@@ -214,7 +214,7 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 ## 📦 发布与分发
 
 - 版本号以 `HotCornersWin.csproj` 为准（当前 `3.1.0`）；安装包由 `installer\HotCornersWin.iss`（Inno Setup 7.1+）构建，`installer\build-setup.bat` 产出 `dist\Setup_HotCornersWin_v3.1.exe`
-- 安装包按当前用户安装到 `%LOCALAPPDATA%\Programs\HotCornersWin`，不需要管理员权限；卸载项由 Inno 安装器登记到当前用户的「应用和功能」，卸载移除程序文件、快捷方式与开机启动项，`%APPDATA%\HotCornersWin` 的配置默认保留
+- 安装包启动时可选择「仅为我安装」（默认，免管理员权限，`%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认 `Program Files\HotCornersWin`）；安装目录可在向导中修改；卸载项由 Inno 安装器登记到对应范围的「应用和功能」，卸载移除程序文件、快捷方式与开机启动项，`%APPDATA%\HotCornersWin` 的配置默认保留
 - 本仓库尚未配置 CI / GitHub Release 流程，主程序与安装包都在 Windows + .NET 8 SDK（+ Inno Setup 7.1+）环境下手工构建
 - 绿色版直接运行 `dist\HotCornersWin.exe`；退出托盘后删除目录即可移除，配置保留在 `%APPDATA%\HotCornersWin`
 
