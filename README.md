@@ -205,6 +205,9 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 │  ├─ HotCornersWin.iss                 Inno Setup 安装脚本（安装范围 / 目录可选 / 快捷方式 / 自启动 / 卸载登记）
 │  ├─ build-setup.bat                   调用 build.bat 后编译安装包
 │  └─ Assets/installer.ico              安装包图标
+├─ .github/
+│  ├─ workflows/release.yml            Windows 构建 / 自检 / Inno 打包，推送 v* tag 创建 Release
+│  └─ release-notes/v3.1.0.md          本版本面向用户的发布说明
 └─ docs/
    ├─ 设计说明.md                      Graphite 规范、清晰度修复、行为逻辑、版本关系
    ├─ 开发与验证.md                    构建 / 验证 / 截图、升级回退、已知限制
@@ -216,9 +219,10 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 - 版本号以 `HotCornersWin.csproj` 为准（当前 `3.1.0`）；安装包由 `installer\HotCornersWin.iss`（Inno Setup 7.1+）构建，`installer\build-setup.bat` 产出 `dist\Setup_HotCornersWin_v3.1.exe`
 - 安装包启动时可选择「仅为我安装」（默认，免管理员权限，`%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认 `Program Files\HotCornersWin`）；安装目录可在向导中修改；卸载项由 Inno 安装器登记到对应范围的「应用和功能」，卸载移除程序文件、快捷方式与开机启动项，`%APPDATA%\HotCornersWin` 的配置默认保留
 - 主程序与安装包由 GitHub Actions 工作流 `.github/workflows/release.yml` 在 Windows 上构建（推送 `v*` tag 自动创建 Release，或手动触发只构建）；本地手工构建需要 Windows + .NET 8 SDK 与 Inno Setup 7.1+
+- 已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)：`Setup_HotCornersWin_v3.1.exe`（约 64 MB）、`HotCornersWin_3.1.0_portable.exe`（约 68 MB）与 `SHA256SUMS.txt`
 - 绿色版直接运行 `dist\HotCornersWin.exe`；退出托盘后删除目录即可移除，配置保留在 `%APPDATA%\HotCornersWin`
 
-> 产物未做代码签名，首次运行会触发 SmartScreen「未知发布者」提示；代码签名与 Release 分发待后续接入。
+> 产物未做代码签名，首次运行会触发 SmartScreen「未知发布者」提示；代码签名待后续接入。
 
 ## 📌 版本
 
@@ -232,7 +236,7 @@ v3.1 是 v3「Soft Halo」奶油主题的视觉修正版：Graphite 替换全部
 
 ## 🗺 状态
 
-v3.1「Graphite」：界面、配置兼容、构建脚本、自检与安装包均已交付，并由 GitHub Actions 在 Windows 上完成构建与自检（`verify.py --with-ui` 通过，Inno Setup 7.1.1 编译通过）。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
+v3.1「Graphite」：界面、配置兼容、构建脚本、自检与安装包均已交付，并由 GitHub Actions 在 Windows 上完成构建、自检与发布（`verify.py --with-ui` 通过，Inno Setup 7.1.1 编译通过，已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)）。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
 
 - 代码签名（消除 SmartScreen 未知发布者提示）
 - 运行中途跟随系统深浅色切换（监听 `SystemEvents.UserPreferenceChanged`）
