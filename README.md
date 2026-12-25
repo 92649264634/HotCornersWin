@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/platform-Windows%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Platform" />
     <img src="https://img.shields.io/badge/.NET-8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8" />
     <img src="https://img.shields.io/badge/WPF-C%23-512BD4?style=flat-square" alt="WPF" />
-    <img src="https://img.shields.io/badge/version-3.1%20Graphite-2ec4b6?style=flat-square" alt="Version" />
+    <img src="https://img.shields.io/badge/version-3.2%20Graphite-2ec4b6?style=flat-square" alt="Version" />
   </p>
 </div>
 
@@ -14,7 +14,7 @@
 
 HotCornersWin 是一个常驻系统托盘的 Windows 触发角工具：鼠标停在屏幕四角热区即执行指定动作——锁定屏幕、显示桌面、任务视图、最小化所有窗口、通知中心或屏幕保护。四角独立配置，支持多显示器范围、全屏应用自动暂停、延迟触发与冷却等防误触参数；配置与 v1 / v2 完全兼容，目标机器不需要 .NET 或 Python。
 
-当前 **v3.1「Graphite」** 在行为逻辑与配置完全不变的前提下重做视觉层：中性冷灰三层界面 + 1px 发丝描边 + 全站零阴影，彩色只承担「哪个角」的信息。
+当前 **v3.2「Graphite」** 在 v3.1 的视觉层（中性冷灰三层界面 + 1px 发丝描边 + 全站零阴影，彩色只承担「哪个角」的信息）基础上新增应用内更新：启动自动检查 GitHub 最新正式版，下载安装包并校验后启动安装向导。
 
 ![主界面 · Graphite 浅色](docs/ui-main.png)
 
@@ -43,6 +43,14 @@ HotCornersWin 是一个常驻系统托盘的 Windows 触发角工具：鼠标停
 - **启动行为**：默认开机自启、启动静默到托盘、关闭按钮最小化到托盘（Alt+F4 / 外部 `WM_CLOSE` 同样遵守），三项均可在设置中关闭
 - **单实例**：与 v2 共用互斥体 `Local\HotCornersWin.SingleInstance.v2`；重复启动会把已有设置窗口带到前台并退出
 
+### 应用内更新
+
+- **自动检查**：启动约 3 秒后后台检查 GitHub 最新正式版，发现新版本写日志并弹托盘气泡（点击气泡打开设置）；`--verify` 自检模式不检查
+- **手动检查**：设置窗口底部常驻「检查更新」；发现新版本后显示「下载并安装」与「更新说明」
+- **下载校验**：下载 `Setup_HotCornersWin_*.exe` 到 `%APPDATA%\HotCornersWin\updates`，与发布附件的 SHA-256 摘要比对，校验失败自动丢弃
+- **安装方式**：校验通过后确认，程序退出并启动 Inno 安装向导（沿用上次安装范围与目录，配置保留）
+- **轻量取舍**：只走 github.com 的 `releases/latest` 跳转与 `expanded_assets` 页面，不调用易被限流的 GitHub API；仅最新正式版，不含 beta 通道、代理线路与后台自动下载
+
 ### 主题与外观
 
 - **Graphite 三层中性面**：窗口 `#F2F4F7` → 卡片 `#FFFFFF` → 控件 `#F7F8FA`，1px 发丝描边 `#E3E7EC`，全站零阴影
@@ -65,6 +73,7 @@ HotCornersWin 是一个常驻系统托盘的 Windows 触发角工具：鼠标停
 | 托盘右键菜单 | 打开设置 / 暂停触发角 / 开机自启动 / 退出 |
 | 设置窗口左侧 | 角落动作四个下拉 + 屏幕预览 + 已启用计数与摘要 |
 | 设置窗口右侧 | 启动与行为开关、防误触参数（热区 / 延迟 / 冷却 / 轮询 / 范围 / 忽略拖拽 / 全屏暂停） |
+| 设置窗口底部「检查更新」 | 手动检查 GitHub 最新正式版；发现新版本后下载安装包、校验 SHA-256 并启动安装向导 |
 | 「保存设置」/「恢复默认」 | 保存写入配置并即时生效；恢复默认只回填默认值 |
 
 ## 🧱 架构
@@ -86,6 +95,7 @@ flowchart TB
     ST["StartupService 开机自启动"]
     TR["TrayService 托盘菜单"]
     US["UninstallService 卸载清理"]
+    UP["UpdateService 检查 / 下载 / 校验"]
   end
 
   subgraph IO["Windows 互操作"]
@@ -105,12 +115,15 @@ flowchart TB
   A --> TR
   A --> ST
   A --> WB
+  A --> UP
+  MW --> UP
   TM --> TH
   UW --> US
 ```
 
 - **数据亲和**：配置与日志全部落在 `%APPDATA%\HotCornersWin`，不写系统目录、不需要管理员权限
 - **参数分发**：`--verify` 隔离自检（独立互斥体、不检测角落、不建托盘）/ `--dark`（自检强制深色）/ `--settings`（直接唤起设置）/ `--uninstall`（先于互斥体处理，保证常驻时也能卸载）
+- **应用内更新**：`UpdateService` 读取 `releases/latest` 跳转与 `expanded_assets` 附件页（不依赖 GitHub API），下载到 `%APPDATA%\HotCornersWin\updates` 并校验 SHA-256；确认后退出程序、由 Inno 安装向导完成覆盖安装
 - **防误触状态机**：`CornerMonitor` 以 `DispatcherTimer` 驱动，维护当前角落、进入时间、上次触发时间与单次触发标记
 - **平台收敛**：Win32 调用集中在 `Interop/`，界面与服务不直接调 P/Invoke
 - **主题集中**：Graphite 色值全部在 `ThemeManager.cs` 的语义 token 中，`verify.py` 可直接断言关键色与禁用色
@@ -132,7 +145,7 @@ build.bat                                        :: 自包含单文件，输出 
 
 `build.bat` 会优先使用上级目录下的 `dotnet-sdk\local\dotnet.exe`，不存在时回退 PATH 中的 `dotnet`。产物双击即可绿色运行。
 
-> ⚠️ 运行 v3.1 前请先退出 v1 / v2 的托盘程序：v2 与 v3 共用同一单实例互斥体，同时常驻会让同一次鼠标移动触发两遍动作。
+> ⚠️ 运行 v3.2 前请先退出 v1 / v2 的托盘程序：v2 与 v3 共用同一单实例互斥体，同时常驻会让同一次鼠标移动触发两遍动作。
 
 ### 安装包（Inno Setup）
 
@@ -140,7 +153,7 @@ build.bat                                        :: 自包含单文件，输出 
 installer\build-setup.bat                        :: 先构建主程序，再编译安装包（需要 Inno Setup 7.1+）
 ```
 
-产物 `dist\Setup_HotCornersWin_v3.1.exe`：启动时可选安装范围——「仅为我安装」（默认，免管理员权限，装到 `%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认装到 `Program Files\HotCornersWin`）；安装目录可在向导中修改；开始菜单快捷方式必选，桌面快捷方式与开机自启动可选；卸载信息由安装器登记到对应范围的「应用和功能」。
+产物 `dist\Setup_HotCornersWin_v3.2.exe`：启动时可选安装范围——「仅为我安装」（默认，免管理员权限，装到 `%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认装到 `Program Files\HotCornersWin`）；安装目录可在向导中修改；开始菜单快捷方式必选，桌面快捷方式与开机自启动可选；卸载信息由安装器登记到对应范围的「应用和功能」。
 
 ### 验证
 
@@ -149,7 +162,7 @@ python verify.py                                 :: 静态检查 + 隔离模式�
 python verify.py --with-ui                       :: 追加验证设置窗口创建并居中（1040×900）
 ```
 
-`verify.py` 覆盖自包含单文件 PE、源码完整性、Graphite token（并断言奶油色已移除）、清晰度四条硬约束、四角识别色接线、预览渐变与 DWM 外框、ICO 八尺寸、v1/v2 配置兼容、隔离模式启动与设置窗口居中。进程级验证走 `--verify` 隔离模式：独立互斥体、不检测角落、不建托盘，旧版常驻时也能安全运行；所有子进程按 PID 精确启停。
+`verify.py` 覆盖自包含单文件 PE、源码完整性、Graphite token（并断言奶油色已移除）、清晰度四条硬约束、四角识别色接线、预览渐变与 DWM 外框、ICO 八尺寸、v1/v2 配置兼容、应用内更新接线、隔离模式启动与设置窗口居中。进程级验证走 `--verify` 隔离模式：独立互斥体、不检测角落、不建托盘，旧版常驻时也能安全运行；所有子进程按 PID 精确启停。
 
 ### 截图
 
@@ -175,8 +188,8 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 
 ```
 .
-├─ App.xaml / App.xaml.cs              启动、单实例互斥体、--verify / --dark / --settings / --uninstall 分发
-├─ MainWindow.xaml / MainWindow.xaml.cs 设置窗口：角落动作、屏幕预览、启动与行为、防误触参数
+├─ App.xaml / App.xaml.cs              启动、单实例互斥体、--verify / --dark / --settings / --uninstall 分发、启动后自动检查更新
+├─ MainWindow.xaml / MainWindow.xaml.cs 设置窗口：角落动作、屏幕预览、启动与行为、防误触参数、底栏更新入口
 ├─ UninstallWindow.xaml / .cs          卸载确认窗口
 ├─ app.manifest                        PerMonitorV2 DPI 感知
 ├─ HotCornersWin.csproj                net8.0-windows / WPF / WinForms NotifyIcon
@@ -190,8 +203,9 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 │  ├─ ActionRunner.cs                  动作执行（锁屏 / Win+D / 任务视图 / 屏保 / 最小化全部 / 通知中心）
 │  ├─ SettingsService.cs               config.json 读写与日志
 │  ├─ StartupService.cs                开机自启动（HKCU Run）
-│  ├─ TrayService.cs                   托盘图标与菜单
+│  ├─ TrayService.cs                   托盘图标、菜单与更新气泡
 │  ├─ ThemeManager.cs                  Graphite 深浅双主题 token
+│  ├─ UpdateService.cs                 应用内更新：GitHub 最新正式版检查、下载与 SHA-256 校验
 │  └─ UninstallService.cs              卸载清理（快捷方式 / 自启项 / 注册表 / 配置）
 ├─ Interop/
 │  ├─ NativeMethods.cs                 P/Invoke 声明与 Win32 常量
@@ -207,7 +221,8 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 │  └─ Assets/installer.ico              安装包图标
 ├─ .github/
 │  ├─ workflows/release.yml            Windows 构建 / 自检 / Inno 打包，推送 v* tag 创建 Release
-│  └─ release-notes/v3.1.0.md          本版本面向用户的发布说明
+│  ├─ release-notes/v3.1.0.md          v3.1.0 发布说明
+│  └─ release-notes/v3.2.0.md          v3.2.0 发布说明（应用内更新）
 └─ docs/
    ├─ 设计说明.md                      Graphite 规范、清晰度修复、行为逻辑、版本关系
    ├─ 开发与验证.md                    构建 / 验证 / 截图、升级回退、已知限制
@@ -216,28 +231,32 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 
 ## 📦 发布与分发
 
-- 版本号以 `HotCornersWin.csproj` 为准（当前 `3.1.0`）；安装包由 `installer\HotCornersWin.iss`（Inno Setup 7.1+）构建，`installer\build-setup.bat` 产出 `dist\Setup_HotCornersWin_v3.1.exe`
+- 版本号以 `HotCornersWin.csproj` 为准（当前 `3.2.0`）；安装包由 `installer\HotCornersWin.iss`（Inno Setup 7.1+）构建，`installer\build-setup.bat` 产出 `dist\Setup_HotCornersWin_v3.2.exe`
 - 安装包启动时可选择「仅为我安装」（默认，免管理员权限，`%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认 `Program Files\HotCornersWin`）；安装目录可在向导中修改；卸载项由 Inno 安装器登记到对应范围的「应用和功能」，卸载移除程序文件、快捷方式与开机启动项，`%APPDATA%\HotCornersWin` 的配置默认保留
 - 主程序与安装包由 GitHub Actions 工作流 `.github/workflows/release.yml` 在 Windows 上构建（推送 `v*` tag 自动创建 Release，或手动触发只构建）；本地手工构建需要 Windows + .NET 8 SDK 与 Inno Setup 7.1+
 - 已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)：`Setup_HotCornersWin_v3.1.exe`（约 64 MB）、`HotCornersWin_3.1.0_portable.exe`（约 68 MB）与 `SHA256SUMS.txt`
+- 当前代码版本 `3.2.0`（应用内更新）；推送 `v3.2.0` tag 后由同一工作流构建并发布 `Setup_HotCornersWin_v3.2.exe`、`HotCornersWin_3.2.0_portable.exe` 与 `SHA256SUMS.txt`
+- 应用内更新读取 Release 的 `Setup_HotCornersWin_*.exe` 附件及其 SHA-256 摘要（`expanded_assets` 页面显示的 sha256 摘要）；后续发版保持该命名并附摘要即可被旧版检测到
 - 绿色版直接运行 `dist\HotCornersWin.exe`；退出托盘后删除目录即可移除，配置保留在 `%APPDATA%\HotCornersWin`
 
 > 产物未做代码签名，首次运行会触发 SmartScreen「未知发布者」提示；代码签名待后续接入。
 
 ## 📌 版本
 
-| 版本 | 技术栈 | 视觉 |
+| 版本 | 技术栈 | 说明 |
 |---|---|---|
 | v1 | Python / tkinter | 系统蓝 Win11 风格 |
 | v2 | WPF + Fluent 2 | 系统蓝 `#0F6CBD` + Mica |
-| **v3.1（当前）** | **WPF + Graphite** | **中性冷灰 + 白卡发丝描边 + 四角识别色** |
+| v3.1 | WPF + Graphite | 中性冷灰 + 白卡发丝描边 + 四角识别色 |
+| **v3.2（当前）** | **WPF + Graphite** | **同 v3.1 视觉；新增应用内更新** |
 
-v3.1 是 v3「Soft Halo」奶油主题的视觉修正版：Graphite 替换全部奶油色，并修复 v3 的清晰度问题。
+v3.1 是 v3「Soft Halo」奶油主题的视觉修正版：Graphite 替换全部奶油色，并修复 v3 的清晰度问题。v3.2 视觉与既有行为不变，新增应用内更新（启动自动检查、底栏手动检查、下载校验后启动安装向导）。
 
 ## 🗺 状态
 
-v3.1「Graphite」：界面、配置兼容、构建脚本、自检与安装包均已交付，并由 GitHub Actions 在 Windows 上完成构建、自检与发布（`verify.py --with-ui` 通过，Inno Setup 7.1.1 编译通过，已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)）。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
+v3.2「Graphite」：在 v3.1（界面、配置兼容、构建脚本、自检与安装包已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)）基础上新增应用内更新，代码版本 `3.2.0` 待推送 `v3.2.0` tag 发布。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
 
+- 应用内更新端到端实机回归（需 v3.2.0 Release 发布后从 v3.1.0 触发：自动检查、托盘气泡、下载校验、安装向导、覆盖升级）
 - 代码签名（消除 SmartScreen 未知发布者提示）
 - 运行中途跟随系统深浅色切换（监听 `SystemEvents.UserPreferenceChanged`）
 - 安装包安装 / 卸载的人工交互回归（当前 CI 只覆盖编译与程序自检）

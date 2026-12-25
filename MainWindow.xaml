@@ -46,7 +46,7 @@
                                VerticalAlignment="Center" />
                     <Border CornerRadius="5" Background="{DynamicResource EmphasisFill}"
                             Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v3.1" FontSize="10.5" FontWeight="Medium"
+                        <TextBlock x:Name="VersionBadge" Text="v3.2" FontSize="10.5" FontWeight="Medium"
                                    Foreground="{DynamicResource TextSecondary}" />
                     </Border>
                 </StackPanel>
@@ -359,10 +359,28 @@
                 BorderBrush="{DynamicResource CardBorder}"
                 BorderThickness="0,1,0,0">
             <Grid Margin="32,0,28,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusText" Text="所有更改已保存 · 即刻生效"
-                           Style="{StaticResource HintText}" VerticalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                            VerticalAlignment="Center">
+                           Style="{StaticResource HintText}" VerticalAlignment="Center"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="UpdateStatusText" Style="{StaticResource HintText}"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               MaxWidth="260" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button x:Name="InstallUpdateButton" Content="下载并安装"
+                            Style="{StaticResource AccentButton}" Click="InstallUpdate_Click"
+                            Visibility="Collapsed" />
+                    <Button x:Name="ReleaseNotesButton" Content="更新说明"
+                            Style="{StaticResource FluentButton}" Margin="8,0,0,0"
+                            Click="ReleaseNotes_Click" Visibility="Collapsed" />
+                    <Button x:Name="CheckUpdateButton" Content="检查更新"
+                            Style="{StaticResource FluentButton}" Margin="8,0,0,0"
+                            Click="CheckUpdate_Click" />
+                    <Border Width="1" Height="20" Margin="14,0,8,0"
+                            Background="{DynamicResource Hairline}" VerticalAlignment="Center" />
                     <Button Content="恢复默认" Style="{StaticResource FluentButton}"
                             Click="Reset_Click" />
                     <Button Content="保存设置" Style="{StaticResource AccentButton}"

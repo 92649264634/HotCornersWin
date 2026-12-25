@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v3.1 / Graphite 独立验证：不依赖 .NET，检查编译产物并真跑一次进程。
+"""v3.2 / Graphite 独立验证：不依赖 .NET，检查编译产物并真跑一次进程。
 
     python verify.py            # 静态检查 + 后台 --verify 进程
     python verify.py --with-ui  # 追加验证设置窗口能创建并居中
@@ -71,6 +71,7 @@ def sources() -> str:
         "Services/SettingsService.cs", "Services/StartupService.cs",
         "Services/ActionRunner.cs", "Services/CornerMonitor.cs",
         "Services/TrayService.cs", "Services/ThemeManager.cs",
+        "Services/UpdateService.cs",
         "app.manifest", "Assets/hotcorners.ico", "make_icon_v3.py",
         "capture_ui.py", "verify.py", "build.bat",
     ]
@@ -165,6 +166,23 @@ def config_compatibility() -> str:
     return "沿用 v1/v2 的 config.json 路径与 snake_case 字段"
 
 
+def update_flow() -> str:
+    service = read("Services", "UpdateService.cs")
+    xaml = read("MainWindow.xaml")
+    app = read("App.xaml.cs")
+    tray = read("Services", "TrayService.cs")
+    assert "releases/latest" in service, "缺少最新版本检查入口"
+    assert "expanded_assets" in service, "缺少发布附件读取"
+    assert "SHA256" in service, "缺少安装包 SHA-256 校验"
+    assert "https://api.github.com" not in service, "更新检查不应依赖易限流的 GitHub API"
+    for name in ("CheckUpdateButton", "InstallUpdateButton", "ReleaseNotesButton",
+                 "UpdateStatusText"):
+        assert name in xaml, f"缺少更新界面元素：{name}"
+    assert "AutoCheckUpdatesAsync" in app, "启动后未自动检查更新"
+    assert "ShowUpdateBalloon" in tray, "缺少托盘更新气泡"
+    return "releases/latest + 附件 SHA-256 校验 + 设置底栏入口 + 启动检查与托盘气泡"
+
+
 def _log_tail(lines: int = 12) -> str:
     try:
         return "\n".join(LOG.read_text(encoding="utf-8").splitlines()[-lines:])
@@ -199,7 +217,7 @@ def isolated_process() -> str:
         time.sleep(4)
         assert process.poll() is None, f"进程启动后退出，码 {process.returncode}"
         log = _log_tail()
-        assert "v3.1 启动" in log, f"日志没有启动记录：{log}"
+        assert "v3.2 启动" in log, f"日志没有启动记录：{log}"
         assert "失败" not in log and "异常" not in log, f"日志有异常：{log}"
         return f"PID {process.pid} 常驻 4 秒，日志正常"
     finally:
@@ -243,6 +261,7 @@ def main() -> int:
     check("预览渐变与外框", preview_and_material)
     check("应用图标多尺寸", icon_file)
     check("v1/v2 配置兼容", config_compatibility)
+    check("应用内更新接线", update_flow)
     check("隔离模式进程真实启动", isolated_process)
     if "--with-ui" in sys.argv:
         check("设置窗口真实创建并居中", settings_window)

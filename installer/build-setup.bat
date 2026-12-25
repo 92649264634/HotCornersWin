@@ -36,5 +36,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo [OK] ..\dist\Setup_HotCornersWin_v3.1.exe
+echo [OK] ..\dist\Setup_HotCornersWin_v3.2.exe
 endlocal

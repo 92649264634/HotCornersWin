@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -18,11 +20,17 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, Border> _zones = new();
     private readonly Dictionary<string, TextBlock> _zoneLabels = new();
     private AppSettings _settings = new();
+    private UpdateInfo? _updateInfo;
+    private bool _checkingUpdate;
+    private bool _downloadingUpdate;
 
     public MainWindow()
     {
         InitializeComponent();
         Title = WindowTitle;
+        VersionBadge.Text = $"v{UpdateService.CurrentVersionShort}";
+        UpdateStatusText.Text = $"v{UpdateService.CurrentVersion}";
+        UpdateService.AvailableChanged += OnUpdateAvailableChanged;
 
         // 小屏 / 高缩放下不超出工作区，超出部分交给内容区的滚动条
         double workArea = SystemParameters.WorkArea.Height - 24;
@@ -51,8 +59,171 @@ public partial class MainWindow : Window
             combo.ItemsSource = actionLabels;
         ScopeCombo.ItemsSource = Actions.MonitorScopes.Select(s => s.Label).ToList();
 
-        Loaded += (_, _) => ApplyBackdrop();
+        Loaded += (_, _) =>
+        {
+            ApplyBackdrop();
+            if (UpdateService.Available is { } available) ShowUpdateAvailable(available);
+        };
+        Closed += (_, _) => UpdateService.AvailableChanged -= OnUpdateAvailableChanged;
         Closing += OnClosing;
+    }
+
+    private void OnUpdateAvailableChanged()
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (UpdateService.Available is { } info) ShowUpdateAvailable(info);
+        }));
+    }
+
+    private void SetUpdateStatus(string text, string token = "TextTertiary")
+    {
+        UpdateStatusText.Text = text;
+        UpdateStatusText.Foreground = (Brush)FindResource(token);
+        UpdateStatusText.ToolTip = text;
+    }
+
+    private void ShowUpdateAvailable(UpdateInfo info)
+    {
+        _updateInfo = info;
+        bool downloaded = UpdateService.DownloadedPathFor(info) is not null;
+        InstallUpdateButton.Content = downloaded ? "安装更新" : "下载并安装";
+        InstallUpdateButton.Visibility = Visibility.Visible;
+        InstallUpdateButton.IsEnabled = !_downloadingUpdate;
+        ReleaseNotesButton.Visibility = Visibility.Visible;
+        CheckUpdateButton.Visibility = Visibility.Collapsed;
+        if (_downloadingUpdate) return;
+        if (downloaded)
+            SetUpdateStatus($"v{info.Version} 已下载并通过校验", "Success");
+        else
+            SetUpdateStatus($"发现新版本 v{info.Version}", "Accent");
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_checkingUpdate || _downloadingUpdate) return;
+        _checkingUpdate = true;
+        CheckUpdateButton.IsEnabled = false;
+        CheckUpdateButton.Content = "检查中…";
+        SetUpdateStatus("正在检查更新…");
+        try
+        {
+            UpdateInfo? info = await UpdateService.CheckAsync();
+            if (info is not null)
+            {
+                ShowUpdateAvailable(info);
+            }
+            else
+            {
+                _updateInfo = null;
+                InstallUpdateButton.Visibility = Visibility.Collapsed;
+                ReleaseNotesButton.Visibility = Visibility.Collapsed;
+                CheckUpdateButton.Visibility = Visibility.Visible;
+                SetUpdateStatus($"v{UpdateService.CurrentVersion} · 已是最新版本", "Success");
+            }
+        }
+        catch (Exception error)
+        {
+            _updateInfo = null;
+            InstallUpdateButton.Visibility = Visibility.Collapsed;
+            ReleaseNotesButton.Visibility = Visibility.Collapsed;
+            CheckUpdateButton.Visibility = Visibility.Visible;
+            SetUpdateStatus($"检查更新失败：{error.Message}", "Danger");
+            SettingsService.Log($"检查更新失败：{error.Message}");
+        }
+        finally
+        {
+            _checkingUpdate = false;
+            CheckUpdateButton.IsEnabled = true;
+            CheckUpdateButton.Content = "检查更新";
+        }
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateInfo? info = _updateInfo ?? UpdateService.Available;
+        if (info is null || _downloadingUpdate) return;
+
+        string? installerPath = UpdateService.DownloadedPathFor(info);
+        if (installerPath is null)
+        {
+            _downloadingUpdate = true;
+            CheckUpdateButton.IsEnabled = false;
+            InstallUpdateButton.IsEnabled = false;
+            InstallUpdateButton.Content = "下载中…";
+            SetUpdateStatus($"正在下载 v{info.Version}… 0%");
+            try
+            {
+                var progress = new Progress<DownloadProgress>(p => ShowDownloadProgress(info.Version, p));
+                installerPath = await UpdateService.DownloadAsync(info, progress);
+                InstallUpdateButton.Content = "安装更新";
+                SetUpdateStatus($"v{info.Version} 已下载并通过校验", "Success");
+            }
+            catch (Exception error)
+            {
+                InstallUpdateButton.Content = "下载并安装";
+                SetUpdateStatus($"下载失败：{error.Message}", "Danger");
+                SettingsService.Log($"更新下载失败：{error.Message}");
+                return;
+            }
+            finally
+            {
+                _downloadingUpdate = false;
+                InstallUpdateButton.IsEnabled = true;
+                CheckUpdateButton.IsEnabled = true;
+            }
+        }
+
+        ConfirmAndRunInstaller(info, installerPath);
+    }
+
+    private void ShowDownloadProgress(string version, DownloadProgress progress)
+    {
+        string detail = progress.Total > 0
+            ? $"{Math.Clamp(progress.Received * 100 / progress.Total, 0, 100)}%"
+            : $"{progress.Received / 1048576.0:0.0} MB";
+        SetUpdateStatus($"正在下载 v{version}… {detail}");
+    }
+
+    private void ConfirmAndRunInstaller(UpdateInfo info, string installerPath)
+    {
+        MessageBoxResult confirm = MessageBox.Show(
+            this,
+            $"HotCornersWin v{info.Version} 已下载并通过 SHA-256 校验。\n\n"
+            + "点击「确定」将退出当前程序并启动安装向导，按向导完成安装即可使用新版本。",
+            "安装更新",
+            MessageBoxButton.OKCancel,
+            MessageBoxImage.Information);
+        if (confirm != MessageBoxResult.OK) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(installerPath)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(installerPath) ?? UpdateService.UpdatesDirectory,
+            });
+            SettingsService.Log($"启动更新安装向导：{installerPath}");
+            ((App)Application.Current).ExitApp();
+        }
+        catch (Exception error)
+        {
+            SetUpdateStatus($"无法启动安装向导：{error.Message}", "Danger");
+            SettingsService.Log($"启动更新安装向导失败：{error.Message}");
+        }
+    }
+
+    private void ReleaseNotes_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateInfo? info = _updateInfo ?? UpdateService.Available;
+        if (info is null) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(info.ReleaseUrl) { UseShellExecute = true });
+        }
+        catch (Exception error)
+        {
+            SetUpdateStatus($"无法打开发布页：{error.Message}", "Danger");
+        }
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)

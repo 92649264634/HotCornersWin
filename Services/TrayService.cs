@@ -33,6 +33,7 @@ public sealed class TrayService : IDisposable
             Visible = true,
         };
         _icon.DoubleClick += (_, _) => openSettings();
+        _icon.BalloonTipClicked += (_, _) => openSettings();
 
         var menu = new ContextMenuStrip();
 
@@ -61,6 +62,12 @@ public sealed class TrayService : IDisposable
             openItem, pauseItem, autoItem, new ToolStripSeparator(), exitItem
         });
         _icon.ContextMenuStrip = menu;
+    }
+
+    public void ShowUpdateBalloon(string version)
+    {
+        _icon.ShowBalloonTip(5000, "发现新版本",
+            $"HotCornersWin v{version} 已发布，点击打开设置进行更新。", ToolTipIcon.Info);
     }
 
     public void Dispose()

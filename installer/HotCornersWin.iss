@@ -1,11 +1,11 @@
 ﻿; 触发角 HotCornersWin · Inno Setup 安装脚本
 ; 环境：Inno Setup 7.1+（7.0 起内置官方简体中文 ChineseSimplified.isl）
 ; 构建：运行 build-setup.bat（先构建主程序，再编译本脚本）
-; 产物：..\dist\Setup_HotCornersWin_v3.1.exe
+; 产物：..\dist\Setup_HotCornersWin_v3.2.exe
 
 #define AppName "触发角 HotCornersWin"
-#define AppVersion "3.1.0"
-#define AppVersionShort "v3.1"
+#define AppVersion "3.2.0"
+#define AppVersionShort "v3.2"
 #define AppExeName "HotCornersWin.exe"
 #define AppPublisher "Personal Tool"
 #define SourceExe "..\dist\HotCornersWin.exe"

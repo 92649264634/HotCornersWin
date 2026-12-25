@@ -59,7 +59,7 @@ public partial class App : Application
         // --dark 仅在自检时强制深色，用来核对深色下的对比度
         bool forceDark = verifyMode && e.Args.Contains("--dark");
         ThemeManager.Apply(forceDark || !WindowBackdrop.SystemUsesLightTheme());
-        SettingsService.Log("v3.1 启动（WPF / .NET 8 / Graphite）");
+        SettingsService.Log("v3.2 启动（WPF / .NET 8 / Graphite）");
 
         _window = new MainWindow();
         this.MainWindow = _window;
@@ -90,9 +90,32 @@ public partial class App : Application
                 },
                 isAutostart: StartupService.IsEnabled,
                 toggleAutostart: () => StartupService.SetEnabled(!StartupService.IsEnabled()));
+            _ = AutoCheckUpdatesAsync();
         }
 
         if (e.Args.Contains("--settings")) ShowSettings();
+    }
+
+    private async Task AutoCheckUpdatesAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            UpdateInfo? info = await UpdateService.CheckAsync();
+            if (info is not null)
+            {
+                SettingsService.Log($"自动检查更新：发现新版本 v{info.Version}");
+                _tray?.ShowUpdateBalloon(info.Version);
+            }
+            else
+            {
+                SettingsService.Log("自动检查更新：已是最新版本");
+            }
+        }
+        catch (Exception error)
+        {
+            SettingsService.Log($"自动检查更新失败：{error.Message}");
+        }
     }
 
     public void ShowSettings()
