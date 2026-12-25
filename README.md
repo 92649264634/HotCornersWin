@@ -234,8 +234,8 @@ python capture_ui.py --crop 24,58,660,340 --out docs/ui-detail.png
 - 版本号以 `HotCornersWin.csproj` 为准（当前 `3.2.0`）；安装包由 `installer\HotCornersWin.iss`（Inno Setup 7.1+）构建，`installer\build-setup.bat` 产出 `dist\Setup_HotCornersWin_v3.2.exe`
 - 安装包启动时可选择「仅为我安装」（默认，免管理员权限，`%LOCALAPPDATA%\Programs\HotCornersWin`）或「为所有用户安装」（需要管理员权限，默认 `Program Files\HotCornersWin`）；安装目录可在向导中修改；卸载项由 Inno 安装器登记到对应范围的「应用和功能」，卸载移除程序文件、快捷方式与开机启动项，`%APPDATA%\HotCornersWin` 的配置默认保留
 - 主程序与安装包由 GitHub Actions 工作流 `.github/workflows/release.yml` 在 Windows 上构建（推送 `v*` tag 自动创建 Release，或手动触发只构建）；本地手工构建需要 Windows + .NET 8 SDK 与 Inno Setup 7.1+
-- 已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)：`Setup_HotCornersWin_v3.1.exe`（约 64 MB）、`HotCornersWin_3.1.0_portable.exe`（约 68 MB）与 `SHA256SUMS.txt`
-- 当前代码版本 `3.2.0`（应用内更新）；推送 `v3.2.0` tag 后由同一工作流构建并发布 `Setup_HotCornersWin_v3.2.exe`、`HotCornersWin_3.2.0_portable.exe` 与 `SHA256SUMS.txt`
+- 已发布 [v3.2.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.2.0)：`Setup_HotCornersWin_v3.2.exe`（约 64 MB）、`HotCornersWin_3.2.0_portable.exe`（约 68 MB）与 `SHA256SUMS.txt`
+- 上一版本 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)：`Setup_HotCornersWin_v3.1.exe`（约 64 MB）、`HotCornersWin_3.1.0_portable.exe`（约 68 MB）与 `SHA256SUMS.txt`
 - 应用内更新读取 Release 的 `Setup_HotCornersWin_*.exe` 附件及其 SHA-256 摘要（`expanded_assets` 页面显示的 sha256 摘要）；后续发版保持该命名并附摘要即可被旧版检测到
 - 绿色版直接运行 `dist\HotCornersWin.exe`；退出托盘后删除目录即可移除，配置保留在 `%APPDATA%\HotCornersWin`
 
@@ -254,9 +254,9 @@ v3.1 是 v3「Soft Halo」奶油主题的视觉修正版：Graphite 替换全部
 
 ## 🗺 状态
 
-v3.2「Graphite」：在 v3.1（界面、配置兼容、构建脚本、自检与安装包已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)）基础上新增应用内更新，代码版本 `3.2.0` 待推送 `v3.2.0` tag 发布。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
+v3.2「Graphite」：在 v3.1（界面、配置兼容、构建脚本、自检与安装包已发布 [v3.1.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.1.0)）基础上新增应用内更新，已由 GitHub Actions 在 Windows 上完成构建、自检与发布（`verify.py --with-ui` 通过，Inno Setup 7.1.1 编译通过，已发布 [v3.2.0](https://github.com/92649264634/HotCornersWin/releases/tag/v3.2.0)）。细节见 [设计说明](docs/设计说明.md) 与 [开发与验证](docs/开发与验证.md)。待完成项：
 
-- 应用内更新端到端实机回归（需 v3.2.0 Release 发布后从 v3.1.0 触发：自动检查、托盘气泡、下载校验、安装向导、覆盖升级）
+- 应用内更新端到端实机回归（v3.2.0 已发布，需从 v3.1.0 实机验证：自动检查、托盘气泡、下载校验、安装向导、覆盖升级）
 - 代码签名（消除 SmartScreen 未知发布者提示）
 - 运行中途跟随系统深浅色切换（监听 `SystemEvents.UserPreferenceChanged`）
 - 安装包安装 / 卸载的人工交互回归（当前 CI 只覆盖编译与程序自检）
